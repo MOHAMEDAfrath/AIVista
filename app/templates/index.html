@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>AIVista — AI Image Retrieval</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/style.css') }}"
+    >
+</head>
+
+
+<body>
+
+<header class="header">
+
+    <div class="container header-content">
+
+        <div class="brand">
+
+            <div class="brand-icon">
+                AI
+            </div>
+
+            <div>
+                <h1>AIVista</h1>
+                <p>AI-Powered Image Retrieval</p>
+            </div>
+
+        </div>
+
+    </div>
+
+</header>
+
+
+<main class="container">
+
+
+    <!-- ================================================= -->
+    <!-- HERO -->
+    <!-- ================================================= -->
+
+    <section class="hero">
+
+        <h2>
+            Find the right image
+            <span>with natural language.</span>
+        </h2>
+
+        <p>
+            Search a collection of images using
+            VSM, BM25 and Unigram Language Model.
+        </p>
+
+    </section>
+
+
+    <!-- ================================================= -->
+    <!-- SEARCH -->
+    <!-- ================================================= -->
+
+    <section class="search-panel">
+
+        <form
+            method="GET"
+            action="{{ url_for('main.search') }}"
+        >
+
+            <div class="search-row">
+
+                <input
+                    type="text"
+                    name="q"
+                    value="{{ query }}"
+                    placeholder="Try: mountain lake"
+                    autocomplete="off"
+                    required
+                >
+
+                <select name="model">
+
+                    <option
+                        value="vsm"
+                        {% if model == "vsm" %}selected{% endif %}
+                    >
+                        VSM
+                    </option>
+
+                    <option
+                        value="bm25"
+                        {% if model == "bm25" %}selected{% endif %}
+                    >
+                        BM25
+                    </option>
+
+                    <option
+                        value="lm"
+                        {% if model == "lm" %}selected{% endif %}
+                    >
+                        Unigram Language Model
+                    </option>
+
+                </select>
+
+                <button type="submit">
+                    Search
+                </button>
+
+            </div>
+
+        </form>
+
+    </section>
+
+
+    <!-- ================================================= -->
+    <!-- SEARCH RESULTS -->
+    <!-- ================================================= -->
+
+    {% if query %}
+
+    <section class="results-header">
+
+        <div>
+
+            <h3>
+                Search Results
+            </h3>
+
+            <p>
+                Results for
+                <strong>"{{ query }}"</strong>
+            </p>
+
+        </div>
+
+        <div class="model-badge">
+            {{ model|upper }}
+        </div>
+
+    </section>
+
+
+    {% if results %}
+
+    <section class="results-grid">
+
+        {% for result in results %}
+
+        <article class="image-card">
+
+            <div class="image-container">
+
+                <img
+                    src="{{ url_for(
+                        'main.serve_image',
+                        filename=result['image_path']
+                    ) }}"
+                    alt="{{ result.get('alt_text', '') }}"
+                    loading="lazy"
+                >
+
+            </div>
+
+
+            <div class="card-content">
+
+                <!-- {% if result.get('score') is not none %}
+
+                <div class="score-row">
+
+                    <span class="score-label">
+                        Retrieval Score
+                    </span>
+
+                    <span class="score">
+                        {{ "%.4f"|format(result.get('score', 0)) }}
+                    </span>
+
+                </div>
+
+                {% endif %} -->
+
+
+                {% if result.get('caption') %}
+
+                <div class="metadata-section">
+
+                    <span class="metadata-label">
+                        AI Analysis
+                    </span>
+
+                    <p>
+                        {{ result['caption'] }}
+                    </p>
+
+                </div>
+
+                {% endif %}
+
+
+                {% if result.get('alt_text') %}
+
+                <div class="metadata-section">
+
+                    <span class="metadata-label">
+                        Alt Text
+                    </span>
+
+                    <p>
+                        {{ result['alt_text'] }}
+                    </p>
+
+                </div>
+
+                {% endif %}
+
+
+                <div class="filename">
+                    {{ result['image_path'] }}
+                </div>
+
+            </div>
+
+        </article>
+
+        {% endfor %}
+
+    </section>
+
+
+    <!-- ================================================= -->
+    <!-- SEARCH PAGINATION -->
+    <!-- ================================================= -->
+
+    {% if total_pages > 1 %}
+
+    <nav class="pagination">
+
+        <!-- PREVIOUS -->
+
+        {% if page > 1 %}
+
+        <a
+            href="{{ url_for(
+                'main.search',
+                q=query,
+                model=model,
+                page=page - 1
+            ) }}"
+            class="pagination-arrow"
+        >
+            ‹
+        </a>
+
+        {% else %}
+
+        <span class="pagination-arrow disabled">
+            ‹
+        </span>
+
+        {% endif %}
+
+
+        <!-- PAGE NUMBERS -->
+
+        {% if total_pages <= 7 %}
+
+            {% for page_number in range(1, total_pages + 1) %}
+
+            <a
+                href="{{ url_for(
+                    'main.search',
+                    q=query,
+                    model=model,
+                    page=page_number
+                ) }}"
+                class="pagination-number
+                    {% if page_number == page %}active{% endif %}"
+            >
+                {{ page_number }}
+            </a>
+
+            {% endfor %}
+
+        {% else %}
+
+            <!-- FIRST PAGE -->
+
+            <a
+                href="{{ url_for(
+                    'main.search',
+                    q=query,
+                    model=model,
+                    page=1
+                ) }}"
+                class="pagination-number
+                    {% if page == 1 %}active{% endif %}"
+            >
+                1
+            </a>
+
+
+            <!-- LEFT DOTS -->
+
+            {% if page > 4 %}
+
+            <span class="pagination-dots">
+                ...
+            </span>
+
+            {% endif %}
+
+
+            <!-- PAGES AROUND CURRENT PAGE -->
+
+            {% set start_page = [2, page - 2]|max %}
+            {% set end_page = [total_pages - 1, page + 2]|min %}
+
+
+            {% for page_number in range(
+                start_page,
+                end_page + 1
+            ) %}
+
+            <a
+                href="{{ url_for(
+                    'main.search',
+                    q=query,
+                    model=model,
+                    page=page_number
+                ) }}"
+                class="pagination-number
+                    {% if page_number == page %}active{% endif %}"
+            >
+                {{ page_number }}
+            </a>
+
+            {% endfor %}
+
+
+            <!-- RIGHT DOTS -->
+
+            {% if page < total_pages - 3 %}
+
+            <span class="pagination-dots">
+                ...
+            </span>
+
+            {% endif %}
+
+
+            <!-- LAST PAGE -->
+
+            <a
+                href="{{ url_for(
+                    'main.search',
+                    q=query,
+                    model=model,
+                    page=total_pages
+                ) }}"
+                class="pagination-number
+                    {% if page == total_pages %}active{% endif %}"
+            >
+                {{ total_pages }}
+            </a>
+
+        {% endif %}
+
+
+        <!-- NEXT -->
+
+        {% if page < total_pages %}
+
+        <a
+            href="{{ url_for(
+                'main.search',
+                q=query,
+                model=model,
+                page=page + 1
+            ) }}"
+            class="pagination-arrow"
+        >
+            ›
+        </a>
+
+        {% else %}
+
+        <span class="pagination-arrow disabled">
+            ›
+        </span>
+
+        {% endif %}
+
+    </nav>
+
+    {% endif %}
+
+
+    {% else %}
+
+    <section class="no-results">
+
+        <h3>
+            No results found
+        </h3>
+
+        <p>
+            Try a different search query.
+        </p>
+
+    </section>
+
+    {% endif %}
+
+
+    <!-- ================================================= -->
+    <!-- ALL IMAGES -->
+    <!-- ================================================= -->
+
+    {% else %}
+
+    <section class="results-header">
+
+        <div>
+
+            <h3>
+                All Images
+            </h3>
+
+            <p>
+                Showing
+
+                <strong>
+                    {{ ((page - 1) * 24) + 1 }}
+                    –
+                    {{ [page * 24, total_images]|min }}
+                </strong>
+
+                of
+
+                <strong>
+                    {{ total_images }}
+                </strong>
+
+                images
+            </p>
+
+        </div>
+
+        <div class="model-badge">
+            {{ total_images }} IMAGES
+        </div>
+
+    </section>
+
+
+    {% if results %}
+
+    <section class="results-grid">
+
+        {% for result in results %}
+
+        <article class="image-card">
+
+            <div class="image-container">
+
+                <img
+                    src="{{ url_for(
+                        'main.serve_image',
+                        filename=result['image_path']
+                    ) }}"
+                    alt="{{ result.get('alt_text', '') }}"
+                    loading="lazy"
+                >
+
+            </div>
+
+
+            <div class="card-content">
+
+                {% if result.get('caption') %}
+
+                <div class="metadata-section">
+
+                    <span class="metadata-label">
+                        AI Analysis
+                    </span>
+
+                    <p>
+                        {{ result['caption'] }}
+                    </p>
+
+                </div>
+
+                {% endif %}
+
+
+                {% if result.get('alt_text') %}
+
+                <div class="metadata-section">
+
+                    <span class="metadata-label">
+                        Alt Text
+                    </span>
+
+                    <p>
+                        {{ result['alt_text'] }}
+                    </p>
+
+                </div>
+
+                {% endif %}
+
+
+                <div class="filename">
+                    {{ result['image_path'] }}
+                </div>
+
+            </div>
+
+        </article>
+
+        {% endfor %}
+
+    </section>
+
+
+    <!-- ================================================= -->
+    <!-- ALL IMAGES PAGINATION -->
+    <!-- ================================================= -->
+
+    {% if total_pages > 1 %}
+
+    <nav class="pagination">
+
+        {% if page > 1 %}
+
+        <a
+            href="{{ url_for(
+                'main.index',
+                page=page - 1
+            ) }}"
+            class="pagination-arrow"
+        >
+            ‹
+        </a>
+
+        {% else %}
+
+        <span class="pagination-arrow disabled">
+            ‹
+        </span>
+
+        {% endif %}
+
+
+        {% if total_pages <= 7 %}
+
+            {% for page_number in range(
+                1,
+                total_pages + 1
+            ) %}
+
+            <a
+                href="{{ url_for(
+                    'main.index',
+                    page=page_number
+                ) }}"
+                class="pagination-number
+                    {% if page_number == page %}active{% endif %}"
+            >
+                {{ page_number }}
+            </a>
+
+            {% endfor %}
+
+        {% else %}
+
+            <!-- FIRST -->
+
+            <a
+                href="{{ url_for(
+                    'main.index',
+                    page=1
+                ) }}"
+                class="pagination-number
+                    {% if page == 1 %}active{% endif %}"
+            >
+                1
+            </a>
+
+
+            {% if page > 4 %}
+
+            <span class="pagination-dots">
+                ...
+            </span>
+
+            {% endif %}
+
+
+            {% set start_page = [2, page - 2]|max %}
+            {% set end_page = [total_pages - 1, page + 2]|min %}
+
+
+            {% for page_number in range(
+                start_page,
+                end_page + 1
+            ) %}
+
+            <a
+                href="{{ url_for(
+                    'main.index',
+                    page=page_number
+                ) }}"
+                class="pagination-number
+                    {% if page_number == page %}active{% endif %}"
+            >
+                {{ page_number }}
+            </a>
+
+            {% endfor %}
+
+
+            {% if page < total_pages - 3 %}
+
+            <span class="pagination-dots">
+                ...
+            </span>
+
+            {% endif %}
+
+
+            <!-- LAST -->
+
+            <a
+                href="{{ url_for(
+                    'main.index',
+                    page=total_pages
+                ) }}"
+                class="pagination-number
+                    {% if page == total_pages %}active{% endif %}"
+            >
+                {{ total_pages }}
+            </a>
+
+        {% endif %}
+
+
+        {% if page < total_pages %}
+
+        <a
+            href="{{ url_for(
+                'main.index',
+                page=page + 1
+            ) }}"
+            class="pagination-arrow"
+        >
+            ›
+        </a>
+
+        {% else %}
+
+        <span class="pagination-arrow disabled">
+            ›
+        </span>
+
+        {% endif %}
+
+    </nav>
+
+    {% endif %}
+
+
+    {% else %}
+
+    <section class="no-results">
+
+        <h3>
+            No images available
+        </h3>
+
+        <p>
+            Crawl some images first.
+        </p>
+
+    </section>
+
+    {% endif %}
+
+    {% endif %}
+
+</main>
+
+
+<footer class="footer">
+
+    <div class="container">
+
+        <p>
+            AIVista · Information Retrieval
+        </p>
+
+    </div>
+
+</footer>
+
+
+</body>
+
+</html>
+
+<script>
+    // Return to the homepage when the search-results page is refreshed
+    window.addEventListener("pageshow", function () {
+
+        const navigation = performance.getEntriesByType("navigation")[0];
+
+        if (
+            navigation &&
+            navigation.type === "reload" &&
+            window.location.pathname === "/search"
+        ) {
+            window.location.replace("/");
+        }
+
+    });
+</script>
