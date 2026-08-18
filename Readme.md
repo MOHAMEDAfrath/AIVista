@@ -1,4 +1,4 @@
-# AIVista --- AI-Powered Image Retrieval System
+# AIVista (AI-Powered Image Retrieval System)
 
 AIVista is an AI-powered image retrieval system that allows users to
 search a collection of images using natural-language queries.
@@ -132,7 +132,7 @@ AIVista/
 ### Clone the repository
 
 ``` bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone https://github.com/MOHAMEDAfrath/AIVista.git
 cd AIVista
 ```
 
